@@ -16,3 +16,7 @@ New decisions take the next free number.
 | [0007](0007-coverage-target.md) | Coverage target | Accepted |
 | [0008](0008-name-the-package-figwright.md) | Name the package figwright | Accepted |
 | [0009](0009-license-under-bsd-3-clause.md) | License under BSD-3-Clause | Accepted |
+| [0010](0010-type-projections-with-generic-panels.md) | Type projections with generic panels and contravariant marks | Accepted |
+| [0011](0011-private-fields-and-builder-methods.md) | Specs have private fields and public builder methods | Accepted |
+| [0012](0012-hold-data-by-reference-in-specs.md) | Hold data by reference; data-holding specs compare by identity | Accepted |
+| [0013](0013-bare-strings-are-constants-for-aesthetics.md) | Bare strings are constants for aesthetics and column names for positions | Accepted |
