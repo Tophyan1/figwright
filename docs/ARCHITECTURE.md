@@ -157,7 +157,7 @@ class Figure(Spec):
                  theme: Theme = themes.default, data: DataLike | None = None) -> None: ...
 
     def layout(self, layout: Layout | str) -> Self: ...        # "AB;CC" → Mosaic
-    def panel(self, key: str, panel: Panel[Any]) -> Self: ...
+    def panel(self, key: str, panel: Panel[Any]) -> Self: ...  # without a layout: panel(panel)
     def add(self, *layers: Mark[Cartesian]) -> Self: ...       # single-panel shorthand
     def theme(self, theme: Theme) -> Self: ...
     def title(self, text: str | Title) -> Self: ...
@@ -172,6 +172,8 @@ class Figure(Spec):
 - `Size` accepts inches, centimetres or pixels: `Size(12, 8, unit="cm")`. A plain tuple means inches.
 - `Figure.add()` on a single-panel figure sends the layers to its implicit panel:
   `Figure().add(Line(x, y)).save("a.png")`.
+- Without a layout, `Figure.panel(panel)` replaces that one panel, whose key is `"main"`
+  ([ADR 0017](adr/0017-single-panel-figures.md)).
 
 ### 3.3 Layout
 

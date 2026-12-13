@@ -23,3 +23,4 @@ New decisions take the next free number.
 | [0014](0014-require-python-3-12.md) | Require Python 3.12 or newer | Accepted |
 | [0015](0015-compare-gallery-images-with-matplotlib-testing.md) | Compare gallery images with `matplotlib.testing.compare` | Accepted |
 | [0016](0016-read-spec-fields-internally.md) | Read spec fields internally; no public read API yet | Accepted |
+| [0017](0017-single-panel-figures.md) | A figure without a layout has one panel, keyed "main" | Accepted |
