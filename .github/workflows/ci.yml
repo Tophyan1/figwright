@@ -41,6 +41,7 @@ jobs:
       - run: uv run ty check
       - run: uv run pyrefly check
       - run: uv run mypy
+      - run: uv run python typing_tests/check.py
 
   test:
     runs-on: ubuntu-latest

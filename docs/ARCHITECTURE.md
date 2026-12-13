@@ -131,6 +131,8 @@ src/figwright/
 - Every spec is `@dataclass(frozen=True, slots=True, kw_only=True)`.
 - Fields have a leading underscore; the public API is an explicit `__init__` plus builder methods
   ([ADR 0011](adr/0011-private-fields-and-builder-methods.md)).
+- figwright's own code reads fields by their underscore names; there is no public read API yet
+  ([ADR 0016](adr/0016-read-spec-fields-internally.md)).
 - Builder methods return a copy: `self._evolve(**changes)` from the `Spec` base. A spec is never
   changed in place. `dataclasses.replace` cannot be used: it calls the class with the underscore
   field names, which the public `__init__` rejects.
@@ -155,7 +157,7 @@ class Figure(Spec):
                  theme: Theme = themes.default, data: DataLike | None = None) -> None: ...
 
     def layout(self, layout: Layout | str) -> Self: ...        # "AB;CC" → Mosaic
-    def panel(self, key: str, panel: Panel[Any]) -> Self: ...
+    def panel(self, key: str, panel: Panel[Any]) -> Self: ...  # without a layout: panel(panel)
     def add(self, *layers: Mark[Cartesian]) -> Self: ...       # single-panel shorthand
     def theme(self, theme: Theme) -> Self: ...
     def title(self, text: str | Title) -> Self: ...
@@ -170,6 +172,8 @@ class Figure(Spec):
 - `Size` accepts inches, centimetres or pixels: `Size(12, 8, unit="cm")`. A plain tuple means inches.
 - `Figure.add()` on a single-panel figure sends the layers to its implicit panel:
   `Figure().add(Line(x, y)).save("a.png")`.
+- Without a layout, `Figure.panel(panel)` replaces that one panel, whose key is `"main"`
+  ([ADR 0017](adr/0017-single-panel-figures.md)).
 
 ### 3.3 Layout
 
@@ -510,7 +514,7 @@ matplotlib defaults → theme → panel style overrides → mark keyword argumen
 
 ```python
 def render(fig: Figure) -> RenderedFigure:
-    rc = compile_theme(fig.theme)
+    rc = compile_theme(fig._theme)     # spec fields are read internally (ADR 0016)
     with mpl.rc_context(rc):
         plan = validate(fig)                 # layout keys ↔ panels, projection compatibility, ...
         resolved = resolve_data(plan)        # ColumnRefs → native column objects (no conversion)
@@ -519,12 +523,12 @@ def render(fig: Figure) -> RenderedFigure:
         axes = build_layout(mpl_fig, plan)   # mosaic / gridspec / subfigures / insets / twins
         for key, panel in plan.panels:
             ctx = DrawContext(resolved, scales, plan.theme, key)
-            results = [draw(layer, axes[key], ctx) for layer in panel.layers]
+            results = [draw(layer, axes[key], ctx) for layer in panel._layers]
             apply_axes_config(axes[key], panel, results)   # after drawing: marks may set limits/ticks
             apply_legend(axes[key], panel, results)
-            run_customizers(axes[key], panel.customizers)
+            run_customizers(axes[key], panel._customizers)
         apply_figure_decorations(mpl_fig, plan, scales)    # suptitle, figure legend, shared colorbars
-        run_customizers(mpl_fig, fig.customizers)
+        run_customizers(mpl_fig, fig._customizers)
     return RenderedFigure(mpl_fig, axes, rc, spec=fig)
 ```
 
@@ -582,7 +586,8 @@ From smallest to largest:
 - CI runs **ty, pyrefly and mypy**, pinned ([ADR 0006](adr/0006-tooling.md)). A disagreement between them is a signal
   to simplify the types rather than add `# type: ignore`.
 - `typing_tests/` holds files that must fail type checking (for example `Panel().add(Surface(...))`),
-  asserted in CI.
+  asserted in CI: lines marked `# expect-error` must be flagged by all three checkers, and every
+  other line must be clean (`uv run python typing_tests/check.py`).
 
 ---
 

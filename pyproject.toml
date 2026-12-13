@@ -6,7 +6,9 @@ readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "typing-extensions>=4.12",
+]
 
 [build-system]
 requires = ["uv_build>=0.10.7,<0.11"]
@@ -25,7 +27,6 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.7",
     "ty>=1.4.0",
-    "typing-extensions>=4.16.0",
 ]
 
 [tool.mypy]
@@ -34,7 +35,7 @@ strict = true
 
 [tool.pyrefly]
 preset = "strict"
-project-excludes = ["spike/**"]
+project-excludes = ["spike/**", "typing_tests/**"]  # typing_tests: run by typing_tests/check.py
 
 [tool.ruff]
 line-length = 100
@@ -49,12 +50,13 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 # Tests are named for what they check; docstrings and magic-number rules add noise there.
 "tests/**" = ["D1", "PLR2004"]
+"typing_tests/**" = ["D1"]
 
 [tool.ruff.format]
 exclude = ["*.md"]  # hand-aligned design sketches in README and docs
 
 [tool.ty.src]
-exclude = ["spike"]
+exclude = ["spike", "typing_tests"]
 
 [tool.pytest.ini_options]
 norecursedirs = [".*", "spike"]
