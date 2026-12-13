@@ -28,7 +28,7 @@ base = Panel().x_label("Time (s)").grid(True)          # reusable partial spec
 fig = (
     Figure(size=(8, 4), theme=themes.paper)
     .layout("AB;CC")
-    .panel("A", base.title("Raw").add(Line(t, y, line_color="steelblue", line_style="dashed")))
+    .panel("A", base.title("Raw").add(Line(t, y, color="steelblue", line_style="dashed")))
     .panel("B", base.title("Smoothed").add(Line(t, y_smooth)))
     .panel("C", Panel(data=df).add(Scatter("a", "b", color=col("species"), size=12)).y_scale("log"))
 )

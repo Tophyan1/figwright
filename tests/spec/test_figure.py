@@ -1,20 +1,15 @@
 """Tests for Figure and Size."""
 
 import math
-from dataclasses import dataclass
 
 import pytest
 
-from figwright import Figure, Panel, Size
-from figwright.marks.base import Mark
+from figwright import Figure, Line, Panel, Size
 from figwright.spec.figure import SINGLE_PANEL_KEY
-from figwright.spec.projection import Cartesian
 
 
-@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
-class FakeMark(Mark[Cartesian]):
-    def __init__(self) -> None:
-        self._init()
+def line() -> Line:
+    return Line([0.0, 1.0], [0.0, 1.0])
 
 
 def test_defaults() -> None:
@@ -59,27 +54,27 @@ def test_invalid_size_tuple_is_rejected() -> None:
 
 
 def test_add_goes_to_the_single_panel() -> None:
-    first, second = FakeMark(), FakeMark()
+    first, second = line(), line()
     figure = Figure().add(first).add(second)
     assert figure._panel._layers == (first, second)
 
 
 def test_panel_replaces_the_single_panel() -> None:
     panel = Panel().x_label("Time")
-    assert Figure().add(FakeMark()).panel(panel)._panel is panel
+    assert Figure().add(line()).panel(panel)._panel is panel
 
 
 def test_add_after_panel_keeps_its_configuration() -> None:
-    mark = FakeMark()
+    mark = line()
     figure = Figure().panel(Panel().x_label("Time")).add(mark)
     assert figure._panel._x._label == "Time"
     assert figure._panel._layers == (mark,)
 
 
 def test_panel_rejects_non_panels_with_a_hint() -> None:
-    expected = r"Figure\.panel\(\) takes a Panel; got FakeMark\. Add marks with Figure\.add\(\)"
+    expected = r"Figure\.panel\(\) takes a Panel; got Line\. Add marks with Figure\.add\(\)"
     with pytest.raises(TypeError, match=expected):
-        Figure().panel(FakeMark())  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+        Figure().panel(line())  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
 
 
 def test_title_and_original_unchanged() -> None:
