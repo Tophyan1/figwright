@@ -1,13 +1,16 @@
 """Figures: the top-level spec."""
 
 import math
+import os
+from collections.abc import Container
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final, Literal, Self
+from typing import TYPE_CHECKING, Final, Literal, Self, Unpack
 
 from figwright.marks.base import Mark
 from figwright.spec.base import Spec
 from figwright.spec.panel import Panel
 from figwright.spec.projection import Cartesian
+from figwright.spec.save import SaveOptions, check_dpi, check_export
 
 if TYPE_CHECKING:
     from figwright.output.rendered import RenderedFigure
@@ -86,9 +89,7 @@ class Figure(Spec):
         Raises:
             ValueError: If the size or dpi is not positive.
         """
-        if not (math.isfinite(dpi) and dpi > 0):
-            msg = f"Figure(dpi={dpi!r}): dpi must be a positive number, such as 100."
-            raise ValueError(msg)
+        check_dpi("Figure", dpi)
         self._init(
             _size=size if isinstance(size, Size) else Size(*size),
             _dpi=dpi,
@@ -141,6 +142,33 @@ class Figure(Spec):
         from figwright.render.pipeline import render  # noqa: PLC0415  # matplotlib only on use
 
         return render(self)
+
+    def save(self, path: str | os.PathLike[str], **options: Unpack[SaveOptions]) -> None:
+        """Render the figure and save it to a file.
+
+        Example:
+            ```python
+            Figure().add(Line(x, y)).save("figure.png", dpi=200)
+            ```
+
+        Args:
+            path: The file to write, for example ``"figure.png"``. Without ``format``, the format
+                is inferred from the suffix.
+            **options: ``format``, ``dpi``, ``transparent`` and ``metadata``.
+
+        Raises:
+            TypeError: On an unknown keyword.
+            ValueError: On an unknown format or an invalid dpi.
+            RenderError: If a panel or a layer cannot be drawn.
+        """
+        check_export("Figure.save", options, SaveOptions.__optional_keys__)
+        self.render().save(path, **options)
+
+    def _repr_mimebundle_(
+        self, include: Container[str] | None = None, exclude: Container[str] | None = None
+    ) -> dict[str, str]:
+        """Render the figure for Jupyter and other IPython frontends, as SVG and PNG."""
+        return self.render()._repr_mimebundle_(include, exclude)
 
     def title(self, text: str | None) -> Self:
         """Return a copy with a new figure title, shown above all panels.
