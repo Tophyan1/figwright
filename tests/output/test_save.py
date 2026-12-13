@@ -1,6 +1,7 @@
 """Saving and exporting rendered figures."""
 
 import io
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
@@ -111,7 +112,19 @@ def test_invalid_dpi_is_rejected(tmp_path: Path) -> None:
 # --- to_bytes ------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("file_format", IMAGE_FORMATS)
+# PGF text is laid out by LaTeX, so writing it needs xelatex (matplotlib's default TeX system).
+FORMAT_CASES = [
+    pytest.param(
+        name,
+        marks=pytest.mark.skipif(
+            name == "pgf" and shutil.which("xelatex") is None, reason="pgf needs xelatex"
+        ),
+    )
+    for name in IMAGE_FORMATS
+]
+
+
+@pytest.mark.parametrize("file_format", FORMAT_CASES)
 def test_to_bytes_writes_every_format(file_format: str) -> None:
     data = untyped_to_bytes(figure().render(), file_format)
     assert data.startswith(SIGNATURES[file_format])
