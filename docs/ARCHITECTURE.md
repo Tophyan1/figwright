@@ -70,7 +70,7 @@ subprocess and asserts that `"matplotlib" not in sys.modules`.
 src/figwright/
 ├── __init__.py            # public re-exports only
 ├── py.typed
-├── errors.py              # RenderError (no matplotlib, so `import figwright` stays light)
+├── errors.py              # RenderError, ColumnNotFoundError (no matplotlib)
 ├── spec/
 │   ├── base.py            # Spec base class, replace helpers, Self-returning builders
 │   ├── figure.py          # Figure
@@ -336,6 +336,8 @@ Adapters, picked by duck typing in this order:
 6. Fallback: anything with `__getitem__(str)` (matplotlib's own `data=` contract).
 
 Optional libraries are detected through `sys.modules` and never imported unless the user already did.
+
+The adapters are hand-written; figwright does not use narwhals (ADR 0021).
 
 **Resolution order:** mark `data=` overrides panel `data=`, which overrides figure `data=`.
 

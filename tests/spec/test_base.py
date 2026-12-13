@@ -198,8 +198,12 @@ def spec_problems(cls: type[Spec]) -> list[str]:
     return problems
 
 
+# The packages that hold specs and must never import matplotlib (hard rule 1).
+SPEC_PACKAGES = ("figwright.spec", "figwright.marks", "figwright.data")
+
+
 def figwright_specs() -> Iterator[type[Spec]]:
-    for package_name in ("figwright.spec", "figwright.marks"):
+    for package_name in SPEC_PACKAGES:
         package = importlib.import_module(package_name)
         for module in pkgutil.walk_packages(package.__path__, f"{package_name}."):
             importlib.import_module(module.name)
@@ -229,13 +233,13 @@ def test_spec_problems_detects_a_mutable_unslotted_spec() -> None:
 
 def test_every_figwright_spec_is_frozen_slotted_and_keyword_only() -> None:
     problems = {cls.__qualname__: spec_problems(cls) for cls in figwright_specs()}
-    assert {"Axis", "Figure", "Mark", "Panel"} <= problems.keys()
+    assert {"Axis", "ColumnRef", "Figure", "Mark", "Panel"} <= problems.keys()
     assert {name: found for name, found in problems.items() if found} == {}
 
 
-def test_figwright_spec_and_marks_import_without_matplotlib() -> None:
+def test_figwright_spec_marks_and_data_import_without_matplotlib() -> None:
     modules = ["figwright"]
-    for package_name in ("figwright.spec", "figwright.marks"):
+    for package_name in SPEC_PACKAGES:
         package = importlib.import_module(package_name)
         modules += [
             info.name for info in pkgutil.walk_packages(package.__path__, f"{package_name}.")
