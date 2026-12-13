@@ -274,6 +274,8 @@ DrawStyle = Literal["default", "steps_pre", "steps_mid", "steps_post"]
   aesthetics (`color`, `size`, `opacity`, `marker`), and `color` is always the mark's main colour;
   no prefixed keyword duplicates one ([ADR 0018](adr/0018-flat-prefixed-style-keywords.md)).
   Grouped objects (`edge=Stroke(...)`) may be added after 1.0 as an alternative input.
+- Marker sizes (`Scatter(size=...)`, `marker_size`) are areas in points², as matplotlib's
+  `scatter(s=...)` ([ADR 0019](adr/0019-marker-size-is-area.md)).
 
 ```python
 class StrokeOptions(TypedDict, total=False):
@@ -285,7 +287,7 @@ class StrokeOptions(TypedDict, total=False):
 class Line(Mark[Cartesian | Polar]):
     def __init__(self, x: Channel, y: Channel, *, color: Color | None = None,
                  label: str | None = None, opacity: float | None = None, z_order: float | None = None,
-                 data: DataLike | None = None, mpl_kwargs: Mapping[str, Any] | None = None,
+                 data: DataLike | None = None, mpl_kwargs: Mapping[str, object] | None = None,
                  **stroke: Unpack[StrokeOptions]) -> None: ...
 ```
 

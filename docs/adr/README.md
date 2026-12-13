@@ -25,3 +25,4 @@ New decisions take the next free number.
 | [0016](0016-read-spec-fields-internally.md) | Read spec fields internally; no public read API yet | Accepted |
 | [0017](0017-single-panel-figures.md) | A figure without a layout has one panel, keyed "main" | Accepted |
 | [0018](0018-flat-prefixed-style-keywords.md) | Style marks with flat prefixed keywords; `color` is always the main colour | Accepted |
+| [0019](0019-marker-size-is-area.md) | Marker sizes are areas in points² | Accepted |
