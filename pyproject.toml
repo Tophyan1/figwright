@@ -36,7 +36,18 @@ preset = "strict"
 project-excludes = ["spike/**"]
 
 [tool.ruff]
+line-length = 100
 extend-exclude = ["spike"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PL", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are named for what they check; docstrings and magic-number rules add noise there.
+"tests/**" = ["D1", "PLR2004"]
 
 [tool.ruff.format]
 exclude = ["*.md"]  # hand-aligned design sketches in README and docs
@@ -46,3 +57,6 @@ exclude = ["spike"]
 
 [tool.pytest.ini_options]
 norecursedirs = [".*", "spike"]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "-m", "not visual"]
+markers = ["visual: image-comparison tests for gallery examples (slow, pinned CI image)"]
