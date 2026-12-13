@@ -200,17 +200,16 @@ def spec_problems(cls: type[Spec]) -> list[str]:
 
 def figwright_specs() -> Iterator[type[Spec]]:
     for package_name in ("figwright.spec", "figwright.marks"):
-        try:
-            package = importlib.import_module(package_name)
-        except ModuleNotFoundError:
-            continue
+        package = importlib.import_module(package_name)
         for module in pkgutil.walk_packages(package.__path__, f"{package_name}."):
             importlib.import_module(module.name)
     pending = list(Spec.__subclasses__())
     while pending:
         cls = pending.pop()
         pending.extend(cls.__subclasses__())
-        if cls.__module__.startswith("figwright."):
+        # @dataclass(slots=True) replaces the class; the original may linger in __subclasses__().
+        owner = sys.modules.get(cls.__module__)
+        if cls.__module__.startswith("figwright.") and getattr(owner, cls.__name__, None) is cls:
             yield cls
 
 
@@ -230,9 +229,16 @@ def test_spec_problems_detects_a_mutable_unslotted_spec() -> None:
 
 def test_every_figwright_spec_is_frozen_slotted_and_keyword_only() -> None:
     problems = {cls.__qualname__: spec_problems(cls) for cls in figwright_specs()}
+    assert {"Axis", "Figure", "Mark", "Panel"} <= problems.keys()
     assert {name: found for name, found in problems.items() if found} == {}
 
 
-def test_spec_package_imports_without_matplotlib() -> None:
-    code = "import sys, figwright.spec.base; sys.exit('matplotlib' in sys.modules)"
+def test_figwright_spec_and_marks_import_without_matplotlib() -> None:
+    modules = ["figwright"]
+    for package_name in ("figwright.spec", "figwright.marks"):
+        package = importlib.import_module(package_name)
+        modules += [
+            info.name for info in pkgutil.walk_packages(package.__path__, f"{package_name}.")
+        ]
+    code = f"import sys, {', '.join(modules)}; sys.exit('matplotlib' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
