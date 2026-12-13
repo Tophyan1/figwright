@@ -2,7 +2,8 @@
 
 A typed, immutable, declarative plotting API on top of matplotlib.
 
-> **Status:** design phase, nothing usable yet.
+> **Status:** early development. Single-panel figures with `Line` and `Scatter` render, save and
+> display in Jupyter; most of the API below is still to come.
 
 ## Why
 
