@@ -337,6 +337,8 @@ Adapters, picked by duck typing in this order:
 
 Optional libraries are detected through `sys.modules` and never imported unless the user already did.
 
+The adapters are hand-written; figwright does not use narwhals (ADR 0021).
+
 **Resolution order:** mark `data=` overrides panel `data=`, which overrides figure `data=`.
 
 ### 4.3 Mapped vs. constant aesthetics
