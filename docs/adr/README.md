@@ -20,3 +20,5 @@ New decisions take the next free number.
 | [0011](0011-private-fields-and-builder-methods.md) | Specs have private fields and public builder methods | Accepted |
 | [0012](0012-hold-data-by-reference-in-specs.md) | Hold data by reference; data-holding specs compare by identity | Accepted |
 | [0013](0013-bare-strings-are-constants-for-aesthetics.md) | Bare strings are constants for aesthetics and column names for positions | Accepted |
+| [0014](0014-require-python-3-12.md) | Require Python 3.12 or newer | Accepted |
+| [0015](0015-compare-gallery-images-with-matplotlib-testing.md) | Compare gallery images with `matplotlib.testing.compare` | Accepted |

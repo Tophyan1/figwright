@@ -594,7 +594,7 @@ From smallest to largest:
 | data | adapter tests per source type, resolution precedence, the §4.4 matrix × every positional-channel mark | fast |
 | theme | `compile()` output snapshots; isolation (changing global `rcParams` doesn't change a render) | fast |
 | render (structural) | assert on artists, not pixels: scale names, number of `Line2D`s, legend labels, colorbar norm limits | fast; the main suite |
-| render (visual) | image comparison for gallery examples only (pytest-mpl or `matplotlib.testing.compare`), with a tolerance | slow; marker `visual` |
+| render (visual) | image comparison for gallery examples only (`matplotlib.testing.compare`, saved through `save()`; ADR 0015), with a tolerance | slow; marker `visual` |
 | typing | positive and negative files under ty, pyrefly and mypy | fast |
 | global-state guard | autouse fixture: `plt.get_fignums() == []` and `rcParams` unchanged after every test | free |
 
@@ -605,7 +605,7 @@ theme that sets `text.hinting` deterministically.
 
 ## 13. Repository and tooling
 
-- `uv`, src layout, `requires-python >= 3.12`.
+- `uv`, src layout, `requires-python >= 3.12` (ADR 0014).
 - Matplotlib support window: the latest three minor releases. Shims live in `_compat/`.
 - Ruff: lint + format, rule sets `E, F, I, B, UP, SIM, RUF, PL, D` (Google docstrings).
 - Type checking: ty, pyrefly and mypy, all pinned, all required in CI.
