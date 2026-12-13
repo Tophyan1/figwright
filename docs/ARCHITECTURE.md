@@ -131,6 +131,8 @@ src/figwright/
 - Every spec is `@dataclass(frozen=True, slots=True, kw_only=True)`.
 - Fields have a leading underscore; the public API is an explicit `__init__` plus builder methods
   ([ADR 0011](adr/0011-private-fields-and-builder-methods.md)).
+- figwright's own code reads fields by their underscore names; there is no public read API yet
+  ([ADR 0016](adr/0016-read-spec-fields-internally.md)).
 - Builder methods return a copy: `self._evolve(**changes)` from the `Spec` base. A spec is never
   changed in place. `dataclasses.replace` cannot be used: it calls the class with the underscore
   field names, which the public `__init__` rejects.
@@ -510,7 +512,7 @@ matplotlib defaults → theme → panel style overrides → mark keyword argumen
 
 ```python
 def render(fig: Figure) -> RenderedFigure:
-    rc = compile_theme(fig.theme)
+    rc = compile_theme(fig._theme)     # spec fields are read internally (ADR 0016)
     with mpl.rc_context(rc):
         plan = validate(fig)                 # layout keys ↔ panels, projection compatibility, ...
         resolved = resolve_data(plan)        # ColumnRefs → native column objects (no conversion)
@@ -519,12 +521,12 @@ def render(fig: Figure) -> RenderedFigure:
         axes = build_layout(mpl_fig, plan)   # mosaic / gridspec / subfigures / insets / twins
         for key, panel in plan.panels:
             ctx = DrawContext(resolved, scales, plan.theme, key)
-            results = [draw(layer, axes[key], ctx) for layer in panel.layers]
+            results = [draw(layer, axes[key], ctx) for layer in panel._layers]
             apply_axes_config(axes[key], panel, results)   # after drawing: marks may set limits/ticks
             apply_legend(axes[key], panel, results)
-            run_customizers(axes[key], panel.customizers)
+            run_customizers(axes[key], panel._customizers)
         apply_figure_decorations(mpl_fig, plan, scales)    # suptitle, figure legend, shared colorbars
-        run_customizers(mpl_fig, fig.customizers)
+        run_customizers(mpl_fig, fig._customizers)
     return RenderedFigure(mpl_fig, axes, rc, spec=fig)
 ```
 
