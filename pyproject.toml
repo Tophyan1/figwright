@@ -43,6 +43,8 @@ extend-exclude = ["spike"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PL", "D"]
+# Marks take many keyword-only style options by design (ADR 0018).
+ignore = ["PLR0913"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

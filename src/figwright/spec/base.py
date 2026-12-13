@@ -6,11 +6,13 @@ reference and never copied (ADR 0012).
 """
 
 import difflib
+import math
+import numbers
 from collections.abc import Collection, Mapping
 from dataclasses import Field, fields
 from typing import Any, ClassVar, Self
 
-__all__ = ["Spec", "check_keywords"]
+__all__ = ["Spec", "check_choice", "check_keywords", "check_number"]
 
 
 class Spec:
@@ -110,6 +112,59 @@ def check_keywords(owner: str, given: Mapping[str, object], allowed: Collection[
                 hint = f"Valid keywords: {', '.join(sorted(allowed))}."
             msg = f"{owner} got an unknown keyword {name!r}. {hint}"
             raise TypeError(msg)
+
+
+def check_choice(owner: str, name: str, value: object, choices: Collection[str]) -> None:
+    """Reject a value that is not one of the allowed names, suggesting the closest one.
+
+    Type checkers catch these through ``Literal`` types; this check covers untyped callers.
+
+    Args:
+        owner: How the caller appears in the message, for example ``"Line"``.
+        name: The parameter name.
+        value: The value received.
+        choices: The valid values.
+
+    Raises:
+        ValueError: If ``value`` is not one of ``choices``.
+    """
+    if isinstance(value, str) and value in choices:
+        return
+    close = difflib.get_close_matches(value, list(choices), n=1) if isinstance(value, str) else []
+    hint = f"Did you mean {close[0]!r}? " if close else ""
+    msg = f"{owner}({name}={value!r}) is not valid. {hint}Valid values: {', '.join(choices)}."
+    raise ValueError(msg)
+
+
+def check_number(
+    owner: str, name: str, value: float, *, minimum: float, maximum: float | None = None
+) -> None:
+    """Reject a value that is not a finite number in ``[minimum, maximum]``.
+
+    Args:
+        owner: How the caller appears in the message, for example ``"Line"``.
+        name: The parameter name.
+        value: The value received.
+        minimum: The smallest valid value.
+        maximum: The largest valid value, or ``None`` for no upper bound.
+
+    Raises:
+        TypeError: If ``value`` is not a real number.
+        ValueError: If ``value`` is out of range, infinite or NaN.
+    """
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        msg = f"{owner}({name}={value!r}): {name} must be a number."
+        raise TypeError(msg)
+    if math.isfinite(value) and value >= minimum and (maximum is None or value <= maximum):
+        return
+    if maximum is not None:
+        expected = f"a number from {minimum:g} to {maximum:g}"
+    elif math.isinf(minimum):
+        expected = "a finite number"
+    else:
+        expected = f"a number of {minimum:g} or more"
+    msg = f"{owner}({name}={value!r}): {name} must be {expected}."
+    raise ValueError(msg)
 
 
 def _field_names(spec: Spec) -> list[str]:

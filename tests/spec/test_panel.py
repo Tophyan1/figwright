@@ -1,21 +1,13 @@
 """Tests for Panel."""
 
-from dataclasses import dataclass
-
 import numpy as np
 import pytest
 
-from figwright import Axis, Limits, Panel
-from figwright.marks.base import Mark
-from figwright.spec.projection import Cartesian
+from figwright import Axis, Limits, Line, Panel
 
 
-@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
-class FakeMark(Mark[Cartesian]):
-    _x: object
-
-    def __init__(self, x: object) -> None:
-        self._init(_x=x)
+def line() -> Line:
+    return Line([0.0, 1.0], [0.0, 1.0])
 
 
 def test_new_panel_is_empty_with_default_axes() -> None:
@@ -27,20 +19,20 @@ def test_new_panel_is_empty_with_default_axes() -> None:
 
 
 def test_add_appends_layers_in_order() -> None:
-    first, second, third = FakeMark(1), FakeMark(2), FakeMark(3)
+    first, second, third = line(), line(), line()
     panel = Panel().add(first).add(second, third)
     assert panel._layers == (first, second, third)
 
 
 def test_add_leaves_the_original_unchanged() -> None:
     panel = Panel()
-    panel.add(FakeMark(1))
+    panel.add(line())
     assert panel._layers == ()
 
 
 def test_add_keeps_marks_and_their_data_by_reference() -> None:
     x = np.arange(10)
-    mark = FakeMark(x)
+    mark = Line(x, x)
     layer = Panel().add(mark).title("t").x_label("x")._layers[0]
     assert layer is mark
     assert layer._x is x
@@ -49,7 +41,7 @@ def test_add_keeps_marks_and_their_data_by_reference() -> None:
 def test_add_rejects_non_marks_with_a_hint() -> None:
     expected = r"Panel\.add\(\) takes marks such as Line or Scatter; argument 2 is Axis\."
     with pytest.raises(TypeError, match=expected):
-        Panel().add(FakeMark(1), Axis())  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+        Panel().add(line(), Axis())  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
 
 
 def test_title() -> None:
