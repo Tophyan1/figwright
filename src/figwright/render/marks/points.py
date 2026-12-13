@@ -23,8 +23,8 @@ def draw_scatter(mark: Scatter, axes: Axes, context: DrawContext) -> DrawResult:
     Returns:
         The `PathCollection` that was drawn.
     """
-    x = resolve_position("Scatter", "x", mark._x)
-    y = resolve_position("Scatter", "y", mark._y)
+    x = resolve_position("Scatter", "x", mark._x, context.data)
+    y = resolve_position("Scatter", "y", mark._y, context.data)
     options = with_mpl_kwargs(scatter_options(mark), mark._mpl_kwargs)
     collection = axes.scatter(x, y, **options)
     return DrawResult(artists=(collection,))

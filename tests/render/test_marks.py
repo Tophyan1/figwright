@@ -7,7 +7,7 @@ from matplotlib.collections import PathCollection
 from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 
-from figwright import Figure, Line, Scatter
+from figwright import ColumnNotFoundError, Figure, Line, RenderError, Scatter, col
 from figwright.marks.base import Mark
 from figwright.render.context import DrawContext
 from figwright.render.dispatch import draw
@@ -159,3 +159,50 @@ def test_marks_without_a_renderer_fail_with_a_hint() -> None:
         TypeError, match=r"No renderer is registered for Unregistered\. Register one"
     ):
         draw(mark, axes, DrawContext(panel_key="main", layer=1))
+
+
+# --- column references ---------------------------------------------------------------------------
+
+
+class Columns:
+    """A minimal `DataSource` over a dict, until the real adapters exist."""
+
+    def __init__(self, columns: dict[str, list[float]]) -> None:
+        self._columns = columns
+
+    def column(self, name: str) -> object:
+        return self._columns[name]
+
+    def has(self, name: str) -> bool:
+        return name in self._columns
+
+    def names(self) -> list[str]:
+        return list(self._columns)
+
+    def __len__(self) -> int:
+        return len(X)
+
+
+@pytest.mark.parametrize("mark", [Line(col("time"), "value"), Scatter("time", col("value"))])
+def test_renderers_read_column_references_from_the_data_in_scope(mark: Line | Scatter) -> None:
+    axes = Figure().render().axes["main"]
+    context = DrawContext(panel_key="main", layer=1, data=Columns({"time": X, "value": Y}))
+    (artist,) = draw(mark, axes, context).artists
+    if isinstance(artist, Line2D):
+        points = np.column_stack([artist.get_xdata(), artist.get_ydata()])
+    else:
+        assert isinstance(artist, PathCollection)
+        points = np.asarray(artist.get_offsets())
+    assert points.tolist() == np.column_stack([X, Y]).tolist()
+
+
+def test_render_errors_name_the_missing_column_and_the_layer() -> None:
+    axes = Figure().render().axes["main"]
+    context = DrawContext(panel_key="main", layer=1, data=Columns({"time": X}))
+    with pytest.raises(ColumnNotFoundError, match=r"Line\(y='valu'\): there is no column"):
+        draw(Line("time", "valu"), axes, context)
+
+
+def test_a_column_reference_without_data_fails_the_render_with_a_hint() -> None:
+    with pytest.raises(RenderError, match=r"Line\(x=col\('time'\)\) names a column"):
+        Figure().add(Line(col("time"), Y)).render()

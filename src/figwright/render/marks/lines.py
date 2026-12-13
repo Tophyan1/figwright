@@ -23,8 +23,8 @@ def draw_line(mark: Line, axes: Axes, context: DrawContext) -> DrawResult:
     Returns:
         The `Line2D` that was drawn.
     """
-    x = resolve_position("Line", "x", mark._x)
-    y = resolve_position("Line", "y", mark._y)
+    x = resolve_position("Line", "x", mark._x, context.data)
+    y = resolve_position("Line", "y", mark._y, context.data)
     options = with_mpl_kwargs(line_options(mark), mark._mpl_kwargs)
     artists = axes.plot(x, y, **options)
     return DrawResult(artists=tuple(artists))
