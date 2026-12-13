@@ -47,6 +47,7 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
+uv run pre-commit install       # once: run Ruff and file checks on every commit
 uv run ruff check .
 uv run ty check && uv run pyrefly check && uv run mypy
 uv run pytest
