@@ -1,9 +1,11 @@
-"""Data-type matrix (ARCHITECTURE §4.4), spec level: marks hold every type by reference.
+"""Data-type matrix (ARCHITECTURE §4.4) for every mark with positional channels.
 
-The render-level matrix (each type draws correctly) comes with the render pipeline.
+Spec level: marks hold every type by reference. Render level: every type is passed to matplotlib
+unchanged and draws.
 """
 
 import datetime as dt
+import io
 from decimal import Decimal
 
 import numpy as np
@@ -62,3 +64,26 @@ def test_data_survives_builders_panels_and_figures(x: ArrayLike) -> None:
     assert scatter._y is x
     if isinstance(x, np.ndarray):
         assert np.shares_memory(line._x, x)
+
+
+# matplotlib 3.9 to 3.11 has no timedelta converter (ARCHITECTURE §4.4, ADR 0020).
+NOT_DRAWABLE = {"timedelta": "matplotlib cannot convert datetime.timedelta"}
+
+
+@pytest.mark.parametrize(
+    "x",
+    [
+        pytest.param(
+            value, id=name, marks=pytest.mark.xfail(reason=NOT_DRAWABLE[name], strict=True)
+        )
+        if name in NOT_DRAWABLE
+        else pytest.param(value, id=name)
+        for name, value in CASES.items()
+    ],
+)
+@pytest.mark.parametrize("mark_type", [Line, Scatter])
+def test_every_type_draws(mark_type: type[Line | Scatter], x: ArrayLike) -> None:
+    rendered = Figure().add(mark_type(x, np.arange(N))).render()
+    rendered.mpl_figure.savefig(io.BytesIO(), format="png")  # draws: converters run here
+    axes = rendered.axes["main"]
+    assert len(axes.lines) + len(axes.collections) == 1

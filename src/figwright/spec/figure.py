@@ -2,12 +2,15 @@
 
 import math
 from dataclasses import dataclass, field
-from typing import Final, Literal, Self
+from typing import TYPE_CHECKING, Final, Literal, Self
 
 from figwright.marks.base import Mark
 from figwright.spec.base import Spec
 from figwright.spec.panel import Panel
 from figwright.spec.projection import Cartesian
+
+if TYPE_CHECKING:
+    from figwright.output.rendered import RenderedFigure
 
 __all__ = ["SINGLE_PANEL_KEY", "Figure", "Size", "SizeLike", "SizeUnit"]
 
@@ -125,6 +128,19 @@ class Figure(Spec):
             )
             raise TypeError(msg)
         return self._evolve(_panel=panel)
+
+    def render(self) -> "RenderedFigure":
+        """Render the figure to a new matplotlib figure, without pyplot.
+
+        Returns:
+            The rendered figure, with the matplotlib figure and the axes of each panel.
+
+        Raises:
+            RenderError: If a panel or a layer cannot be drawn.
+        """
+        from figwright.render.pipeline import render  # noqa: PLC0415  # matplotlib only on use
+
+        return render(self)
 
     def title(self, text: str | None) -> Self:
         """Return a copy with a new figure title, shown above all panels.

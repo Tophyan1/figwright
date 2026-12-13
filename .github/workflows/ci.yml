@@ -58,3 +58,21 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run pytest
+
+  test-matplotlib:
+    # Every supported minor release of matplotlib (ADR 0020), layered over the locked environment.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        matplotlib: ["3.9", "3.10", "3.11"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run --with "matplotlib==${{ matrix.matplotlib }}.*" python -c "import matplotlib; print(matplotlib.__version__)"
+      - run: uv run --with "matplotlib==${{ matrix.matplotlib }}.*" pytest
