@@ -367,7 +367,7 @@ array. This differs from positional channels on purpose; document it and make th
 | `np.ma.MaskedArray` | pass-through; matplotlib honours masks |
 | NaN / None gaps | pass-through; lines break at NaN |
 | `datetime`, `date`, `np.datetime64`, pandas Timestamp | pass-through; matplotlib's date converter, plus our `DateFormat` / `ConciseDate` |
-| `timedelta` | pass-through; check support across the supported matplotlib versions |
+| `timedelta` | **not handled by matplotlib** (3.9 to 3.11): `datetime.timedelta` lists raise, NumPy and pandas timedeltas draw as plain numbers; needs figwright's own converter or tick format |
 | strings / categoricals | pass-through; `StrCategoryConverter`; pandas `Categorical` order preserved |
 | pint / astropy quantities | pass-through; their registered converters |
 | `Decimal` | pass-through |
@@ -614,7 +614,8 @@ theme that sets `text.hinting` deterministically.
 ## 13. Repository and tooling
 
 - `uv`, src layout, `requires-python >= 3.12` (ADR 0014).
-- Matplotlib support window: the latest three minor releases. Shims live in `_compat/`.
+- Matplotlib support window: the latest three minor releases, each tested in CI; shims live in
+  `_compat/` ([ADR 0020](adr/0020-support-the-latest-three-matplotlib-minors.md)).
 - Ruff: lint + format, rule sets `E, F, I, B, UP, SIM, RUF, PL, D` (Google docstrings).
 - Type checking: ty, pyrefly and mypy, all pinned, all required in CI.
 - Docs: mkdocs-material + mkdocstrings + a generated gallery. **Every gallery example is also a
