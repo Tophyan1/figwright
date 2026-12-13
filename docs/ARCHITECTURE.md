@@ -129,13 +129,18 @@ src/figwright/
 ### 3.1 Immutability mechanics
 
 - Every spec is `@dataclass(frozen=True, slots=True, kw_only=True)`.
-- Builder methods return a copy: `dataclasses.replace(self, **changes)`. A spec is never changed in place.
+- Fields have a leading underscore; the public API is an explicit `__init__` plus builder methods
+  ([ADR 0011](adr/0011-private-fields-and-builder-methods.md)).
+- Builder methods return a copy: `self._evolve(**changes)` from the `Spec` base. A spec is never
+  changed in place. `dataclasses.replace` cannot be used: it calls the class with the underscore
+  field names, which the public `__init__` rejects.
 - Collections are `tuple[...]`. Mappings are read-only (`types.MappingProxyType` or a small frozen
   mapping helper).
 - **Arrays in frozen dataclasses:** the generated `__eq__`/`__hash__` break when a field holds a
   NumPy array (`==` returns an array, and arrays can't be hashed). So data-holding specs (marks,
   anything with `data=`) use `eq=False` and compare by identity. Pure config specs (`Theme`, `Axis`,
-  `Scale`, `Ticks`) keep value equality, which makes them comparable and cacheable.
+  `Scale`, `Ticks`) keep value equality, which makes them comparable and cacheable
+  ([ADR 0012](adr/0012-hold-data-by-reference-in-specs.md)).
 - **Structural sharing:** replacing a field copies only the containers on the path. Data is stored
   by reference and never copied.
 
@@ -185,7 +190,9 @@ Grid(rows=3, cols=4, share_x=True, share_y="row")   # keys "r0c0"…, or .panel(
 ### 3.4 Panel, generic over projection
 
 ```python
-class Panel[P: Projection](Spec):
+P = TypeVar("P", bound=Projection, default=Cartesian)   # typing_extensions, for the default on 3.12
+
+class Panel(Spec, Generic[P]):
     # _projection, _layers: tuple[Mark[P], ...], _x: Axis, _y: Axis, _color_scale,
     # _legend, _title, _aspect, _data, _style_overrides, _customizers, _insets, _twins
 
@@ -214,9 +221,11 @@ class Panel[P: Projection](Spec):
 
 - `Panel()` is `Panel[Cartesian]`. `Panel3D` subclasses it and adds a z axis.
 - `Line` is `Mark[Cartesian | Polar]`, `Surface` is `Mark[ThreeD]`, `Image` is `Mark[Cartesian]`.
-  Adding a 3D mark to a 2D panel must be a **type error**.
-- Fallback if checker support for variance with unions is too weak: marker protocols
-  (`class Line(Mark, CartesianCompatible, PolarCompatible)`) with `add()` typed on the protocol.
+  Adding a 3D mark to a 2D panel is a **type error**.
+- `Mark` is **contravariant** in its projection, so a `Mark[Cartesian | Polar]` is accepted where a
+  `Mark[Cartesian]` is required. The variance is declared with an explicit `TypeVar`, not inferred
+  from PEP 695 syntax ([ADR 0010](adr/0010-type-projections-with-generic-panels.md)).
+- The check is static only; the render step validates projections again at runtime.
 
 ### 3.5 Axis, Scale, Ticks
 
@@ -334,7 +343,14 @@ Scatter(x, y, color=temps_array)          # mapped
 ```
 
 **Rule:** a bare string for an *aesthetic* is always a constant. Mapping requires `col()` or an
-array. This differs from positional channels on purpose; document it and make the errors explicit.
+array. This differs from positional channels on purpose; document it and make the errors explicit
+([ADR 0013](adr/0013-bare-strings-are-constants-for-aesthetics.md)).
+
+- A tuple of 3 or 4 numbers is one RGB(A) colour. Lists and arrays are always data.
+- A list of colour names is data: `color=["red", "blue"]` maps two categories through the palette.
+  Literal per-point colours need an identity colour scale.
+- Categorical or numeric is read from metadata (dtype, element types), never by converting values.
+- The spec layer only classifies; colour names are validated at render time.
 
 ### 4.4 Data-type coverage matrix
 
@@ -361,11 +377,13 @@ Every mark with positional channels is tested against this matrix.
 ### 5.1 Mark base and rendering protocol
 
 ```python
-class Mark[P: Projection](Spec):
-    data: DataSource | None
-    label: str | None
-    z_order: float | None
-    mpl_kwargs: Mapping[str, Any]          # last-resort passthrough, applied after translation
+P_contra = TypeVar("P_contra", bound=Projection, contravariant=True)
+
+class Mark(Spec, Generic[P_contra]):
+    _data: DataSource | None
+    _label: str | None
+    _z_order: float | None
+    _mpl_kwargs: Mapping[str, Any]         # last-resort passthrough, applied after translation
 
     def channels(self) -> Mapping[str, Channel]: ...          # for resolution and scale training
     def scale_requests(self) -> Sequence[ScaleRequest]: ...   # "I map color from data"
@@ -558,7 +576,7 @@ From smallest to largest:
 - `Literal` unions for every enum-like value.
 - `Self` on all builders.
 - `Unpack[TypedDict]` for shared keyword groups.
-- `Panel[P]` generics for projection safety.
+- `Panel[P]` generics with a contravariant `Mark` for projection safety ([ADR 0010](adr/0010-type-projections-with-generic-panels.md)).
 - `@overload` where the return type depends on input (`Panel.three_d()` → `Panel3D`).
 - Use matplotlib's inline type hints in `render/`.
 - CI runs **ty, pyrefly and mypy**, pinned ([ADR 0006](adr/0006-tooling.md)). A disagreement between them is a signal
