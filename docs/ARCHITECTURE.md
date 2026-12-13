@@ -31,7 +31,7 @@ base = Panel().x_label("Time (s)").grid(True)          # reusable partial spec
 fig = (
     Figure(size=(8, 4), theme=themes.paper)
     .layout("AB;CC")
-    .panel("A", base.title("Raw").add(Line(t, y, line_color="steelblue", line_style="dashed")))
+    .panel("A", base.title("Raw").add(Line(t, y, color="steelblue", line_style="dashed")))
     .panel("B", base.title("Smoothed").add(Line(t, y_smooth)))
     .panel("C", Panel(data=df).add(Scatter("a", "b", color=col("species"), size=12)).y_scale("log"))
 )
@@ -270,20 +270,21 @@ DrawStyle = Literal["default", "steps_pre", "steps_mid", "steps_post"]
 
 - Translation to matplotlib names lives in one place: `render/translate.py`.
 - Keyword style: **flat keywords with consistent prefixes** (`line_*`, `edge_*`, `fill_*`,
-  `marker_*`) via `Unpack[TypedDict]`. Grouped objects (`edge=Stroke(...)`) may be added later as
-  an alternative input.
+  `marker_*`) via `Unpack[TypedDict]`, checked at runtime too. Unprefixed names are the
+  aesthetics (`color`, `size`, `opacity`, `marker`), and `color` is always the mark's main colour;
+  no prefixed keyword duplicates one ([ADR 0018](adr/0018-flat-prefixed-style-keywords.md)).
+  Grouped objects (`edge=Stroke(...)`) may be added after 1.0 as an alternative input.
 
 ```python
 class StrokeOptions(TypedDict, total=False):
-    line_color: Color
     line_width: float
     line_style: LineStyle
     cap_style: CapStyle
     join_style: JoinStyle
 
 class Line(Mark[Cartesian | Polar]):
-    def __init__(self, x: Channel, y: Channel, *, label: str | None = None,
-                 opacity: float | None = None, z_order: float | None = None,
+    def __init__(self, x: Channel, y: Channel, *, color: Color | None = None,
+                 label: str | None = None, opacity: float | None = None, z_order: float | None = None,
                  data: DataLike | None = None, mpl_kwargs: Mapping[str, Any] | None = None,
                  **stroke: Unpack[StrokeOptions]) -> None: ...
 ```

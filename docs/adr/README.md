@@ -24,3 +24,4 @@ New decisions take the next free number.
 | [0015](0015-compare-gallery-images-with-matplotlib-testing.md) | Compare gallery images with `matplotlib.testing.compare` | Accepted |
 | [0016](0016-read-spec-fields-internally.md) | Read spec fields internally; no public read API yet | Accepted |
 | [0017](0017-single-panel-figures.md) | A figure without a layout has one panel, keyed "main" | Accepted |
+| [0018](0018-flat-prefixed-style-keywords.md) | Style marks with flat prefixed keywords; `color` is always the main colour | Accepted |

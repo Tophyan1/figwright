@@ -159,22 +159,22 @@ def test_repr_and_fields_still_work() -> None:
 
 
 def test_check_keywords_accepts_valid_keywords() -> None:
-    check_keywords("Line()", {"line_color": "red"}, {"line_color", "line_width"})
+    check_keywords("Line()", {"line_width": 2}, {"line_width", "line_style"})
 
 
 def test_check_keywords_suggests_the_closest_name() -> None:
     with pytest.raises(
         TypeError,
-        match=r"Line\(\) got an unknown keyword 'line_colour'\. Did you mean 'line_color'\?",
+        match=r"Line\(\) got an unknown keyword 'line_widht'\. Did you mean 'line_width'\?",
     ):
-        check_keywords("Line()", {"line_colour": "red"}, {"line_color", "line_width"})
+        check_keywords("Line()", {"line_widht": 2}, {"line_width", "line_style"})
 
 
 def test_check_keywords_lists_valid_names_when_nothing_is_close() -> None:
     with pytest.raises(
-        TypeError, match=r"unknown keyword 'zorder'\. Valid keywords: line_color, line_width\."
+        TypeError, match=r"unknown keyword 'zorder'\. Valid keywords: line_style, line_width\."
     ):
-        check_keywords("Line()", {"zorder": 3}, {"line_width", "line_color"})
+        check_keywords("Line()", {"zorder": 3}, {"line_width", "line_style"})
 
 
 # --- invariants for every spec in the package (hard rule 3) ----------------------------------
