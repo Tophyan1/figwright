@@ -1,0 +1,23 @@
+# IDE
+/.idea/
+/.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+/.venv/
+/build/
+/dist/
+*.egg-info/
+
+# Tool caches
+/.ruff_cache/
+/.mypy_cache/
+/.pytest_cache/
+/.pyrefly_cache/
+.coverage
+/htmlcov/
+
+# OS
+.DS_Store
+Thumbs.db

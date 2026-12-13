@@ -1,0 +1,18 @@
+# Architecture decision records
+
+One decision per file, `NNNN-<title>.md`. After acceptance a record is never edited: write a new
+ADR that supersedes it.
+
+New decisions take the next free number.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-build-on-matplotlib-without-pyplot-state.md) | Build on matplotlib; never use pyplot's state machine | Accepted |
+| [0002](0002-add-layers-with-add.md) | Layers are added with `.add()` | Accepted |
+| [0003](0003-use-full-typed-parameter-names.md) | Full, typed parameter names | Accepted |
+| [0004](0004-scope-themes-to-a-figure.md) | Themes are scoped to a figure | Accepted |
+| [0005](0005-resolve-data-never-convert.md) | Resolve data, never convert it | Accepted |
+| [0006](0006-tooling.md) | Tooling | Accepted |
+| [0007](0007-coverage-target.md) | Coverage target | Accepted |
+| [0008](0008-name-the-package-figwright.md) | Name the package figwright | Accepted |
+| [0009](0009-license-under-bsd-3-clause.md) | License under BSD-3-Clause | Accepted |
