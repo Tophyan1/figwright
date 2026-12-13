@@ -586,7 +586,8 @@ From smallest to largest:
 - CI runs **ty, pyrefly and mypy**, pinned ([ADR 0006](adr/0006-tooling.md)). A disagreement between them is a signal
   to simplify the types rather than add `# type: ignore`.
 - `typing_tests/` holds files that must fail type checking (for example `Panel().add(Surface(...))`),
-  asserted in CI.
+  asserted in CI: lines marked `# expect-error` must be flagged by all three checkers, and every
+  other line must be clean (`uv run python typing_tests/check.py`).
 
 ---
 
