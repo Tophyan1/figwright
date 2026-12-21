@@ -1,13 +1,20 @@
 """Structural tests for the Line and Scatter renderers: artists and their properties."""
 
+import datetime as dt
+from decimal import Decimal
+
 import numpy as np
+import pandas as pd
+import polars as pl
 import pytest
+import xarray as xr
 from matplotlib import colors as mcolors
 from matplotlib.collections import PathCollection
 from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 
 from figwright import ColumnNotFoundError, Figure, Line, RenderError, Scatter, col
+from figwright.data.sources import as_source
 from figwright.marks.base import Mark
 from figwright.render.context import DrawContext
 from figwright.render.dispatch import draw
@@ -206,3 +213,56 @@ def test_render_errors_name_the_missing_column_and_the_layer() -> None:
 def test_a_column_reference_without_data_fails_the_render_with_a_hint() -> None:
     with pytest.raises(RenderError, match=r"Line\(x=col\('time'\)\) names a column"):
         Figure().add(Line(col("time"), Y)).render()
+
+
+# --- columns through the adapters ----------------------------------------------------------------
+
+
+def draw_from(data: object, mark: Line | Scatter) -> np.ndarray:
+    """Draw ``mark`` with ``data`` in scope and return the drawn points."""
+    rendered = Figure().render()
+    context = DrawContext(panel_key="main", layer=1, data=as_source("Line", data))
+    (artist,) = draw(mark, rendered.axes["main"], context).artists
+    rendered.to_bytes()  # some types fail only when drawn
+    if isinstance(artist, Line2D):
+        return np.asarray(artist.get_xydata())
+    assert isinstance(artist, PathCollection)
+    return np.asarray(artist.get_offsets())
+
+
+TABLES = {
+    "pandas": pd.DataFrame({"time": X, "value": Y}),
+    "polars": pl.DataFrame({"time": X, "value": Y}),
+    "mapping": {"time": X, "value": Y},
+    "structured": np.array(list(zip(X, Y, strict=True)), dtype=[("time", "f8"), ("value", "f8")]),
+    "xarray": xr.Dataset({"value": ("time", Y)}, coords={"time": X}),
+}
+
+
+@pytest.mark.parametrize("data", TABLES.values(), ids=TABLES.keys())
+@pytest.mark.parametrize("mark", [Line("time", "value"), Scatter(col("time"), col("value"))])
+def test_every_table_type_draws(data: object, mark: Line | Scatter) -> None:
+    assert draw_from(data, mark).tolist() == np.column_stack([X, Y]).tolist()
+
+
+POLARS_COLUMNS = {
+    "datetime": pl.Series([dt.datetime(2026, 1, d) for d in (1, 2, 3)]),
+    "datetime_tz": pl.Series([dt.datetime(2026, 1, d) for d in (1, 2, 3)]).dt.replace_time_zone(
+        "Europe/Budapest"
+    ),
+    "date": pl.Series([dt.date(2026, 1, d) for d in (1, 2, 3)]),
+    "string": pl.Series(["b", "a", "c"]),
+    "categorical": pl.Series(["b", "a", "c"], dtype=pl.Categorical),
+    "enum": pl.Series(["b", "a", "c"], dtype=pl.Enum(["c", "b", "a"])),
+    "decimal": pl.Series([Decimal("1.5"), Decimal("2.5"), Decimal("3.5")]),
+    "nulls": pl.Series([1.0, None, 3.0]),
+    "boolean": pl.Series([True, False, True]),
+}
+
+
+@pytest.mark.parametrize("column", POLARS_COLUMNS.values(), ids=POLARS_COLUMNS.keys())
+@pytest.mark.parametrize("mark", [Line("x", "y"), Scatter("x", "y")])
+def test_unconverted_polars_columns_draw(column: pl.Series, mark: Line | Scatter) -> None:
+    """ADR 0022: matplotlib draws polars columns as they are, so the adapter converts nothing."""
+    figure_data = pl.DataFrame({"x": column, "y": Y})
+    assert len(draw_from(figure_data, mark)) == 3

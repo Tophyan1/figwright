@@ -325,15 +325,19 @@ class DataSource(Protocol):
     def __len__(self) -> int: ...
 ```
 
-Adapters, picked by duck typing in this order:
+Adapters, picked by duck typing in this order (`as_source` in `data/sources.py`):
 
-1. pandas DataFrame: `df[name]` (keeps the Series: index and categorical order survive).
-2. polars DataFrame: `df.get_column(name)`. Polars temporal and categorical dtypes are converted to
-   NumPy/pandas equivalents here. **This is the only value conversion in the library.**
-3. `Mapping[str, ArrayLike]`.
-4. NumPy structured or record arrays.
-5. xarray Dataset.
-6. Fallback: anything with `__getitem__(str)` (matplotlib's own `data=` contract).
+1. Objects that implement `DataSource` themselves, used as they are.
+2. pandas DataFrame: `df[name]` (keeps the Series: index and categorical order survive).
+3. polars DataFrame: `df.get_column(name)`, the polars Series unconverted (ADR 0022). ADR 0005
+   still allows a conversion here, the only place one may happen, if a polars type ever needs it.
+4. xarray Dataset: data variables and coordinates. Checked before mappings, because a Dataset is
+   also a mapping of its data variables alone.
+5. `Mapping[str, ArrayLike]`.
+6. NumPy structured or record arrays (columns are views).
+7. Fallback: anything with `__getitem__(str)` (matplotlib's own `data=` contract).
+
+Anything else, such as a single Series, a list or a polars LazyFrame, is rejected with a hint.
 
 Optional libraries are detected through `sys.modules` and never imported unless the user already did.
 
@@ -376,7 +380,7 @@ array. This differs from positional channels on purpose; document it and make th
 | `Decimal` | pass-through |
 | 2D arrays (images, meshes) | pass-through; `Image` accepts (M,N), (M,N,3), (M,N,4); PIL images via `np.asarray` in the image renderer only |
 | xarray DataArray | coordinates used for extent and axis labels in `Image` / `Mesh` / `Contour` |
-| polars Series | converted in the adapter (see §4.2) |
+| polars Series | pass-through (ADR 0022); matplotlib reads it through `np.asarray`. Time-of-day values and strings with nulls fail, for pandas too |
 
 Every mark with positional channels is tested against this matrix.
 

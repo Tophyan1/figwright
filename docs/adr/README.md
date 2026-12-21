@@ -28,3 +28,4 @@ New decisions take the next free number.
 | [0019](0019-marker-size-is-area.md) | Marker sizes are areas in points² | Accepted |
 | [0020](0020-support-the-latest-three-matplotlib-minors.md) | Support the latest three minor releases of matplotlib | Accepted |
 | [0021](0021-hand-written-data-adapters.md) | Hand-written data adapters, without narwhals | Accepted |
+| [0022](0022-polars-columns-are-not-converted.md) | polars columns are passed to matplotlib unconverted | Accepted |
