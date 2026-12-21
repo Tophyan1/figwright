@@ -5,6 +5,7 @@ from typing import Generic, Self
 
 from typing_extensions import TypeVar
 
+from figwright.data.sources import DataLike, DataSource, as_source
 from figwright.marks.base import Mark
 from figwright.spec.axis import Axis
 from figwright.spec.base import Spec
@@ -28,6 +29,7 @@ class Panel(Spec, Generic[P]):
     Example:
         ```python
         Panel().title("Raw").x_label("Time (s)").y_limits(0, None).add(Line(t, y))
+        Panel(data=df).add(Line("time", "value"), Scatter("time", "peak"))
         ```
     """
 
@@ -35,10 +37,25 @@ class Panel(Spec, Generic[P]):
     _layers: tuple[Mark[P], ...]
     _x: Axis
     _y: Axis
+    _data: DataSource | None
 
-    def __init__(self) -> None:
-        """Create an empty panel with default axes."""
-        self._init(_title=None, _layers=(), _x=Axis(), _y=Axis())
+    def __init__(self, *, data: DataLike | None = None) -> None:
+        """Create an empty panel with default axes.
+
+        Args:
+            data: The table that the layers' columns are read from, such as a DataFrame, unless a
+                layer has its own ``data``; ``None`` uses the figure's data.
+
+        Raises:
+            TypeError: If ``data`` is not a table.
+        """
+        self._init(
+            _title=None,
+            _layers=(),
+            _x=Axis(),
+            _y=Axis(),
+            _data=None if data is None else as_source("Panel", data),
+        )
 
     def add(self, *layers: Mark[P]) -> Self:
         """Return a copy with layers drawn on top of the existing ones.

@@ -6,6 +6,7 @@ from collections.abc import Container
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Literal, Self, Unpack
 
+from figwright.data.sources import DataLike, DataSource, as_source
 from figwright.marks.base import Mark
 from figwright.spec.base import Spec
 from figwright.spec.panel import Panel
@@ -71,6 +72,7 @@ class Figure(Spec):
     Example:
         ```python
         Figure(size=(8, 4)).title("Signal").panel(Panel().x_label("Time (s)")).add(Line(t, y))
+        Figure(data=df).add(Line("time", "value"))
         ```
     """
 
@@ -78,15 +80,21 @@ class Figure(Spec):
     _dpi: float
     _title: str | None
     _panel: Panel[Cartesian]
+    _data: DataSource | None
 
-    def __init__(self, *, size: SizeLike = (8, 5), dpi: float = 100) -> None:
+    def __init__(
+        self, *, size: SizeLike = (8, 5), dpi: float = 100, data: DataLike | None = None
+    ) -> None:
         """Create a figure with one empty panel.
 
         Args:
             size: The figure size: a `Size`, or ``(width, height)`` in inches.
             dpi: The resolution in dots per inch, a positive number.
+            data: The table that columns are read from, such as a DataFrame, for panels and layers
+                without their own ``data``.
 
         Raises:
+            TypeError: If ``data`` is not a table.
             ValueError: If the size or dpi is not positive.
         """
         check_dpi("Figure", dpi)
@@ -95,6 +103,7 @@ class Figure(Spec):
             _dpi=dpi,
             _title=None,
             _panel=Panel(),
+            _data=None if data is None else as_source("Figure", data),
         )
 
     def add(self, *layers: Mark[Cartesian]) -> Self:

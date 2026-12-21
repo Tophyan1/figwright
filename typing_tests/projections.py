@@ -10,19 +10,19 @@ from figwright.spec.projection import Cartesian, Polar, ThreeD
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)
 class TwoD(Mark[Cartesian | Polar]):
     def __init__(self) -> None:
-        self._init(**Mark._common_fields(type(self).__name__, None, None, None))
+        self._init(**Mark._common_fields(type(self).__name__, None, None, None, None))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)
 class FlatOnly(Mark[Cartesian]):
     def __init__(self) -> None:
-        self._init(**Mark._common_fields(type(self).__name__, None, None, None))
+        self._init(**Mark._common_fields(type(self).__name__, None, None, None, None))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)
 class Solid(Mark[ThreeD]):
     def __init__(self) -> None:
-        self._init(**Mark._common_fields(type(self).__name__, None, None, None))
+        self._init(**Mark._common_fields(type(self).__name__, None, None, None, None))
 
 
 # Accepted.

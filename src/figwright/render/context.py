@@ -20,7 +20,8 @@ class DrawContext:
     Attributes:
         panel_key: The key of the panel, for example ``"main"``.
         layer: The 1-based position of the mark among the panel's layers.
-        data: The data that column references are read from, or ``None`` if there is none.
+        data: The data that column references are read from: the mark's own, else the panel's, else
+            the figure's, or ``None`` if there is none.
     """
 
     panel_key: str

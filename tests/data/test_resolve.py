@@ -56,8 +56,8 @@ def test_a_reference_without_data_explains_that_columns_need_data() -> None:
     with pytest.raises(TypeError) as caught:
         resolve_position("Line", "x", col("time"), None)
     assert str(caught.value) == (
-        "Line(x=col('time')) names a column, and figwright cannot read columns from data yet. "
-        "Pass the values instead."
+        "Line(x=col('time')) names a column, but there is no data to read it from. Pass data= to "
+        "the Line, its Panel or the Figure, or pass the values instead."
     )
 
 

@@ -44,8 +44,8 @@ def resolve_position(owner: str, channel: str, value: Channel, data: DataSource 
         return value
     if data is None:
         msg = (
-            f"{owner}({channel}={value!r}) names a column, and figwright cannot read columns "
-            f"from data yet. Pass the values instead"
+            f"{owner}({channel}={value!r}) names a column, but there is no data to read it "
+            f"from. Pass data= to the {owner}, its Panel or the Figure, or pass the values instead"
         )
         if isinstance(value, str):
             msg += f"; for a single category, pass a list: {channel}=[{value!r}]"

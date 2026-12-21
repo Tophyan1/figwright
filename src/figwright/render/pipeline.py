@@ -6,6 +6,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure as MplFigure
 
 import figwright.render.marks  # noqa: F401  # registers the renderers of figwright's own marks
+from figwright.data.sources import DataSource
 from figwright.errors import RenderError
 from figwright.output.rendered import RenderedFigure
 from figwright.render.context import DrawContext, isolated_rc
@@ -43,7 +44,7 @@ def render(figure: Figure) -> RenderedFigure:
         if figure._title is not None:
             mpl_figure.suptitle(figure._title)
         axes = mpl_figure.add_subplot()
-        _draw_panel(SINGLE_PANEL_KEY, figure._panel, axes)
+        _draw_panel(SINGLE_PANEL_KEY, figure._panel, axes, figure._data)
     return RenderedFigure(
         mpl_figure, MappingProxyType({SINGLE_PANEL_KEY: axes}), MappingProxyType(rc)
     )
@@ -59,10 +60,22 @@ def _size_in_inches(size: Size, dpi: float) -> tuple[float, float]:
             return size.width / dpi, size.height / dpi
 
 
-def _draw_panel(key: str, panel: Panel[Cartesian], axes: Axes) -> None:
+def _first_data(*sources: DataSource | None) -> DataSource | None:
+    """Return the first source that is set, given from the innermost scope outwards.
+
+    Compares with ``None``: a table without rows has length 0, so it is falsy, and some tables
+    have no length at all.
+    """
+    return next((source for source in sources if source is not None), None)
+
+
+def _draw_panel(
+    key: str, panel: Panel[Cartesian], axes: Axes, figure_data: DataSource | None
+) -> None:
     for position, layer in enumerate(panel._layers, 1):
+        data = _first_data(layer._data, panel._data, figure_data)
         try:
-            draw(layer, axes, DrawContext(panel_key=key, layer=position))
+            draw(layer, axes, DrawContext(panel_key=key, layer=position, data=data))
         except Exception as error:
             msg = f"Panel {key!r}, layer {position} ({type(layer).__name__}): {error}"
             raise RenderError(msg) from error

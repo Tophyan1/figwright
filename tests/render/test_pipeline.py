@@ -132,8 +132,8 @@ def test_matplotlib_errors_are_wrapped_with_context() -> None:
 
 def test_string_positions_explain_that_columns_need_data() -> None:
     expected = (
-        r"Panel 'main', layer 1 \(Line\): Line\(x='time'\) names a column, and figwright cannot "
-        r"read columns from data yet\. .* pass a list: x=\['time'\]\."
+        r"Panel 'main', layer 1 \(Line\): Line\(x='time'\) names a column, but there is no "
+        r"data to read it from\. .* pass a list: x=\['time'\]\."
     )
     with pytest.raises(RenderError, match=expected):
         Figure().add(Line("time", Y)).render()

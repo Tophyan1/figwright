@@ -8,6 +8,8 @@ import datetime as dt
 
 import numpy as np
 import pandas as pd
+import polars as pl
+import xarray as xr
 
 from figwright import ColumnRef, DataSource, Figure, Line, Panel, Scatter, col
 from figwright.spec.projection import Polar, ThreeD
@@ -26,6 +28,12 @@ figure: Figure = Figure().add(line, scatter)
 by_reference: Line = Line(col("time"), col("value"))
 by_name: Scatter = Scatter("time", "value", size=10)
 reference: ColumnRef = col("time")
+frame = pd.DataFrame({"time": [1.0], "value": [2.0]})
+from_pandas: Line = Line("time", "value", data=frame)
+from_polars: Scatter = Scatter("time", "value", data=pl.DataFrame({"time": [1.0]}))
+from_mapping: Panel = Panel(data={"time": [1.0], "value": x})
+from_xarray: Figure = Figure(data=xr.Dataset({"time": ("time", [1.0])}))
+from_structured: Figure = Figure(data=np.zeros(3, dtype=[("time", "f8")]))
 
 
 class Table:
@@ -54,6 +62,7 @@ class NoNames:
 
 
 source: DataSource = Table()
+from_source: Panel = Panel(data=Table())
 
 # Rejected.
 col(3)  # expect-error
@@ -61,6 +70,10 @@ col()  # expect-error
 Line(col("time"), 3)  # expect-error
 missing_names: DataSource = NoNames()  # expect-error
 Line(x)  # expect-error
+Line("a", "b", data=[1.0, 2.0])  # expect-error
+Panel(data=3)  # expect-error
+Panel(frame)  # expect-error
+Figure(data="table")  # expect-error
 Line(x, x, "red")  # expect-error
 Line(x, x, color=3)  # expect-error
 Line(x, x, opacity="half")  # expect-error
