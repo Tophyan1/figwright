@@ -172,7 +172,7 @@ def test_marks_without_a_renderer_fail_with_a_hint() -> None:
 
 
 class Columns:
-    """A minimal `DataSource` over a dict, until the real adapters exist."""
+    """A minimal `DataSource` over a dict, as a user would write one."""
 
     def __init__(self, columns: dict[str, list[float]]) -> None:
         self._columns = columns

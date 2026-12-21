@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Unpack
 
 from figwright.data.refs import Channel
+from figwright.data.sources import DataLike
 from figwright.marks.base import Mark, check_color
 from figwright.spec.base import check_choice, check_keywords, check_number
 from figwright.spec.projection import Cartesian, Polar
@@ -46,25 +47,29 @@ class Scatter(Mark[Cartesian | Polar]):
         marker: MarkerShape | None = None,
         label: str | None = None,
         z_order: float | None = None,
+        data: DataLike | None = None,
         mpl_kwargs: Mapping[str, object] | None = None,
         **edge: Unpack[EdgeOptions],
     ) -> None:
         """Create a scatter plot.
 
         Args:
-            x: The x values.
-            y: The y values, as many as ``x``.
+            x: The x values, or a column: ``"name"`` or ``col("name")``.
+            y: The y values, as many as ``x``, or a column.
             color: The marker colour; ``None`` takes the next colour of the theme's cycle.
             size: The marker area in points², as matplotlib's ``scatter(s=...)`` (ADR 0019).
             opacity: From 0 (transparent) to 1 (opaque).
             marker: The marker shape; ``None`` uses the theme's default.
             label: The legend label, or ``None`` to leave the markers out of the legend.
             z_order: Marks with a higher value are drawn on top.
+            data: The table that columns are read from, such as a DataFrame; ``None`` uses the
+                panel's data, or else the figure's.
             mpl_kwargs: Extra keyword arguments for matplotlib's ``Axes.scatter``, applied last.
             **edge: ``edge_color`` and ``edge_width`` for the marker outlines.
 
         Raises:
-            TypeError: On an unknown keyword or a value of the wrong kind.
+            TypeError: On an unknown keyword or a value of the wrong kind, or if ``data`` is not a
+                table.
             ValueError: On a value out of range or not among the valid names.
         """
         check_keywords("Scatter()", edge, EdgeOptions.__optional_keys__)
@@ -81,7 +86,7 @@ class Scatter(Mark[Cartesian | Polar]):
         if edge_width is not None:
             check_number("Scatter", "edge_width", edge_width, minimum=0)
         self._init(
-            **Mark._common_fields("Scatter", label, z_order, mpl_kwargs),
+            **Mark._common_fields("Scatter", label, z_order, data, mpl_kwargs),
             _x=x,
             _y=y,
             _color=color,

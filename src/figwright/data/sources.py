@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     import polars as pl
     import xarray as xr
 
-__all__ = ["DataSource", "as_source"]
+__all__ = ["DataLike", "DataSource", "as_source"]
 
 
 @runtime_checkable
@@ -71,6 +71,15 @@ class DataSource(Protocol):
         ...
 
 
+class _Indexable(Protocol):
+    def __getitem__(self, key: str, /) -> object: ...
+
+
+type DataLike = DataSource | _Indexable
+"""A table for ``data=``: a pandas or polars DataFrame, a mapping of column names to values, a NumPy
+structured array, an xarray Dataset, a `DataSource`, or anything else indexed by column name."""
+
+
 def as_source(owner: str, data: object) -> DataSource:
     """Wrap a table in the adapter for its type.
 
@@ -116,10 +125,6 @@ def as_source(owner: str, data: object) -> DataSource:
             raise TypeError(_not_a_table(owner, data, hint or ""))
         source = _IndexedSource(data)
     return source
-
-
-class _Indexable(Protocol):
-    def __getitem__(self, key: str, /) -> object: ...
 
 
 def _optional_type(module: str, name: str) -> type | None:

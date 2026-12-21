@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Generic, Self, TypeVar
 
+from figwright.data.sources import DataLike, DataSource, as_source
 from figwright.spec.base import Spec, check_number
 from figwright.spec.projection import Projection
 from figwright.spec.style import Color
@@ -25,12 +26,14 @@ class Mark(Spec, Generic[P_contra]):  # noqa: UP046
     accepted wherever a ``Mark[Cartesian]`` or a ``Mark[Polar]`` is. Marks hold data, so they
     compare by identity (ADR 0012).
 
-    Every mark has a legend label, a drawing order and ``mpl_kwargs``, a last-resort passthrough
-    of matplotlib keyword arguments applied after figwright's own.
+    Every mark has a legend label, a drawing order, optional ``data`` that its column references
+    are read from, and ``mpl_kwargs``, a last-resort passthrough of matplotlib keyword arguments
+    applied after figwright's own.
     """
 
     _label: str | None
     _z_order: float | None
+    _data: DataSource | None
     _mpl_kwargs: Mapping[str, object]
 
     @staticmethod
@@ -38,12 +41,13 @@ class Mark(Spec, Generic[P_contra]):  # noqa: UP046
         owner: str,
         label: str | None,
         z_order: float | None,
+        data: DataLike | None,
         mpl_kwargs: Mapping[str, object] | None,
     ) -> dict[str, object]:
         """Validate the arguments every mark takes and return them as field values.
 
         ``mpl_kwargs`` is copied once into a read-only mapping, so later changes to the caller's
-        dict have no effect (ADR 0012). It holds options, not data.
+        dict have no effect (ADR 0012). It holds options, not data. ``data`` is held by reference.
         """
         if z_order is not None:
             check_number(owner, "z_order", z_order, minimum=-float("inf"))
@@ -55,7 +59,12 @@ class Mark(Spec, Generic[P_contra]):  # noqa: UP046
                     f"got {key!r}."
                 )
                 raise TypeError(msg)
-        return {"_label": label, "_z_order": z_order, "_mpl_kwargs": MappingProxyType(options)}
+        return {
+            "_label": label,
+            "_z_order": z_order,
+            "_data": None if data is None else as_source(owner, data),
+            "_mpl_kwargs": MappingProxyType(options),
+        }
 
     def label(self, text: str | None) -> Self:
         """Return a copy with a new legend label.

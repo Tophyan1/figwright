@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Unpack
 
 from figwright.data.refs import Channel
+from figwright.data.sources import DataLike
 from figwright.marks.base import Mark, check_color
 from figwright.spec.base import check_choice, check_keywords, check_number
 from figwright.spec.projection import Cartesian, Polar
@@ -53,23 +54,27 @@ class Line(Mark[Cartesian | Polar]):
         opacity: float | None = None,
         label: str | None = None,
         z_order: float | None = None,
+        data: DataLike | None = None,
         mpl_kwargs: Mapping[str, object] | None = None,
         **stroke: Unpack[StrokeOptions],
     ) -> None:
         """Create a line.
 
         Args:
-            x: The x values.
-            y: The y values, as many as ``x``.
+            x: The x values, or a column: ``"name"`` or ``col("name")``.
+            y: The y values, as many as ``x``, or a column.
             color: The line colour; ``None`` takes the next colour of the theme's cycle.
             opacity: From 0 (transparent) to 1 (opaque).
             label: The legend label, or ``None`` to leave the line out of the legend.
             z_order: Marks with a higher value are drawn on top.
+            data: The table that columns are read from, such as a DataFrame; ``None`` uses the
+                panel's data, or else the figure's.
             mpl_kwargs: Extra keyword arguments for matplotlib's ``Axes.plot``, applied last.
             **stroke: ``line_width``, ``line_style``, ``cap_style`` and ``join_style``.
 
         Raises:
-            TypeError: On an unknown keyword or a value of the wrong kind.
+            TypeError: On an unknown keyword or a value of the wrong kind, or if ``data`` is not a
+                table.
             ValueError: On a value out of range or not among the valid names.
         """
         check_keywords("Line()", stroke, StrokeOptions.__optional_keys__)
@@ -89,7 +94,7 @@ class Line(Mark[Cartesian | Polar]):
         if join_style is not None:
             check_choice("Line", "join_style", join_style, JOIN_STYLES)
         self._init(
-            **Mark._common_fields("Line", label, z_order, mpl_kwargs),
+            **Mark._common_fields("Line", label, z_order, data, mpl_kwargs),
             _x=x,
             _y=y,
             _color=color,

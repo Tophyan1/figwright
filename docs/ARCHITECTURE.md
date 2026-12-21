@@ -201,6 +201,7 @@ class Panel(Spec, Generic[P]):
     # _projection, _layers: tuple[Mark[P], ...], _x: Axis, _y: Axis, _color_scale,
     # _legend, _title, _aspect, _data, _style_overrides, _customizers, _insets, _twins
 
+    def __init__(self, *, data: DataLike | None = None) -> None: ...
     def add(self, *layers: Mark[P]) -> Self: ...
     def x_axis(self, axis: Axis) -> Self: ...
     def x_label(self, text: str) -> Self: ...
@@ -343,7 +344,10 @@ Optional libraries are detected through `sys.modules` and never imported unless 
 
 The adapters are hand-written; figwright does not use narwhals (ADR 0021).
 
-**Resolution order:** mark `data=` overrides panel `data=`, which overrides figure `data=`.
+**Resolution order:** mark `data=` overrides panel `data=`, which overrides figure `data=`. The
+innermost table is the only one searched: a column missing from a mark's own `data=` is an error,
+even if the panel's or the figure's table has it. `data=` is wrapped by `as_source` when the spec is
+built, so a non-table fails there; columns are looked up at render time.
 
 ### 4.3 Mapped vs. constant aesthetics
 
